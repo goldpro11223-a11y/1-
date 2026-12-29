@@ -2314,5 +2314,135 @@
         resetAutoTimer();
       })();
     </script>
+  
+    <!-- lgyotto 방문자 행동 분석 추적 스크립트 (구글 시트 실시간 연동) -->
+    <script>
+      (function () {
+        var ENDPOINT = "https://script.google.com/macros/s/AKfycbz9q40St_1PxL-GVJ_s2DAcpsNZ99QJ8DXKFC1FkVMuNDLjLmJssF6HYehlk6R5o2iD/exec";
+        var SESSION_ID = "S-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+        var DEVICE = /Mobi|Android|iPhone|iPad|KAKAOTALK/i.test(navigator.userAgent) ? "모바일" : "PC";
+        var ENTER_TIME = Date.now();
+        var maxScroll = 0;
+        var lastSection = "상단 헤더";
+        var sectionEnterTime = Date.now();
+        var hasSentExit = false;
+
+        var sectionMap = [
+          { sel: ".site-header", name: "상단 헤더" },
+          { sel: ".hero", name: "히어로(10만원 지급)" },
+          { sel: ".number-card", name: "분석번호 카드" },
+          { sel: ".winner-section", name: "당첨 인증 슬라이더" },
+          { sel: ".info-section", name: "이용 안내(STEP)" },
+          { sel: ".story-section", name: "스토리 섹션" },
+          { sel: ".archive-section", name: "당첨 아카이브" }
+        ];
+
+        function saveLocal(payload) {
+          try {
+            var list = JSON.parse(localStorage.getItem("lgyotto_analytics_logs") || "[]");
+            list.push(payload);
+            if (list.length > 1000) list = list.slice(-1000);
+            localStorage.setItem("lgyotto_analytics_logs", JSON.stringify(list));
+          } catch (e) {}
+        }
+
+        function sendLog(eventType, section, target, durationSec, useBeacon) {
+          var payload = {
+            timestamp: new Date().toISOString(),
+            sessionId: SESSION_ID,
+            device: DEVICE,
+            eventType: eventType,
+            section: section || lastSection,
+            target: target || "",
+            durationSec: typeof durationSec === "number" ? durationSec : Math.round((Date.now() - ENTER_TIME) / 1000),
+            scrollPct: maxScroll,
+            url: location.href
+          };
+          saveLocal(payload);
+          if (!ENDPOINT || ENDPOINT.indexOf("http") !== 0) return;
+          var bodyStr = JSON.stringify(payload);
+          if (useBeacon && navigator.sendBeacon) {
+            try {
+              var blob = new Blob([bodyStr], { type: "text/plain;charset=UTF-8" });
+              navigator.sendBeacon(ENDPOINT, blob);
+              return;
+            } catch (e) {}
+          }
+          fetch(ENDPOINT, {
+            method: "POST",
+            mode: "no-cors",
+            keepalive: true,
+            headers: { "Content-Type": "text/plain;charset=UTF-8" },
+            body: bodyStr
+          }).catch(function () {});
+        }
+
+        // 1. 페이지 진입 기록
+        sendLog("page_view", "히어로(10만원 지급)", "페이지 접속", 0, false);
+
+        // 2. 스크롤 및 머문 구간 감지
+        function detectSection() {
+          var docH = document.documentElement.scrollHeight - window.innerHeight;
+          if (docH > 0) {
+            var pct = Math.min(100, Math.round((window.scrollY / docH) * 100));
+            if (pct > maxScroll) maxScroll = pct;
+          }
+          var current = lastSection;
+          for (var i = 0; i < sectionMap.length; i++) {
+            var el = document.querySelector(sectionMap[i].sel);
+            if (!el) continue;
+            var rect = el.getBoundingClientRect();
+            if (rect.top <= window.innerHeight * 0.55 && rect.bottom >= window.innerHeight * 0.15) {
+              current = sectionMap[i].name;
+            }
+          }
+          if (current !== lastSection) {
+            var staySec = Math.max(1, Math.round((Date.now() - sectionEnterTime) / 1000));
+            if (staySec >= 2) {
+              sendLog("section_stay", lastSection, lastSection + " 체류", staySec, false);
+            }
+            lastSection = current;
+            sectionEnterTime = Date.now();
+          }
+        }
+
+        var scrollTimer = null;
+        window.addEventListener("scroll", function () {
+          if (scrollTimer) return;
+          scrollTimer = setTimeout(function () {
+            scrollTimer = null;
+            detectSection();
+          }, 250);
+        }, { passive: true });
+
+        // 3. 클릭 요소 기록
+        document.addEventListener("click", function (e) {
+          var target = e.target.closest("a, button, .archive-image, .winner-image");
+          if (!target) return;
+          var label =
+            target.getAttribute("aria-label") ||
+            (target.innerText || "").replace(/\s+/g, " ").trim().slice(0, 35) ||
+            target.className ||
+            target.tagName;
+          sendLog("click", lastSection, label, Math.round((Date.now() - ENTER_TIME) / 1000), false);
+        });
+
+        // 4. 이탈 시 마지막 머문 구간 및 총 체류 시간 기록
+        function handleExit() {
+          if (hasSentExit) return;
+          hasSentExit = true;
+          var staySec = Math.max(1, Math.round((Date.now() - sectionEnterTime) / 1000));
+          sendLog("section_stay", lastSection, lastSection + " 체류", staySec, true);
+          sendLog("exit", lastSection, "페이지 이탈", Math.round((Date.now() - ENTER_TIME) / 1000), true);
+        }
+
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "hidden") handleExit();
+          else hasSentExit = false;
+        });
+        window.addEventListener("pagehide", handleExit);
+      })();
+    </script>
+
   </body>
 </html>

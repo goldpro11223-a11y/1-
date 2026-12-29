@@ -1,0 +1,1003 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>lgyotto | 방문자 행동 분석 & 간편 수정 어드민</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f2f4f6;
+      --surface: #ffffff;
+      --ink: #191f28;
+      --muted: #6b7684;
+      --line: #e5e8eb;
+      --blue: #3182f6;
+      --blue-soft: rgba(49, 130, 246, 0.1);
+      --red: #e03131;
+      --red-soft: rgba(224, 49, 49, 0.1);
+      --green: #0ca678;
+      --green-soft: rgba(12, 166, 120, 0.1);
+      --amber: #f59f00;
+      --amber-soft: rgba(245, 159, 0, 0.12);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Noto Sans KR", -apple-system, sans-serif;
+      line-height: 1.5;
+      padding-bottom: 60px;
+    }
+    .mono { font-family: "DM Mono", monospace; }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 4px var(--green-soft);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+    .badge.ok { background: var(--green-soft); color: var(--green); }
+    .badge.warn { background: var(--amber-soft); color: #b7791f; }
+    .badge.err { background: var(--red-soft); color: var(--red); }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    select, input[type="text"], input[type="url"], textarea {
+      font-family: inherit;
+      font-size: 13.5px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 12px;
+      background: #fff;
+      color: var(--ink);
+    }
+    button {
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 14px;
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { background: #f9fafb; }
+    button.primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+    }
+    button.primary:hover { background: #1b64da; }
+    button.danger {
+      color: var(--red);
+      border-color: rgba(224, 49, 49, 0.25);
+    }
+
+    .tabs {
+      max-width: 1280px;
+      margin: 18px auto 0;
+      padding: 0 20px;
+      display: flex;
+      gap: 8px;
+    }
+    .tab-btn {
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 14.5px;
+      font-weight: 700;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+    }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--blue);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 16px auto 0;
+      padding: 0 20px;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 2px 12px rgba(25, 31, 40, 0.03);
+    }
+    .kpi-label { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+    .kpi-value { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; }
+    .kpi-sub { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+
+    .advice-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .advice-card {
+      background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+      border: 1px solid rgba(49, 130, 246, 0.22);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .advice-card h3 { font-size: 15.5px; font-weight: 700; margin-top: 6px; }
+    .advice-card p { font-size: 13.5px; color: #4e5968; line-height: 1.6; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .section-head h2 { font-size: 16.5px; font-weight: 700; }
+    .bar-list { display: flex; flex-direction: column; gap: 11px; }
+    .bar-row { display: flex; flex-direction: column; gap: 5px; }
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .bar-track {
+      height: 10px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--blue);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+    .bar-fill.red { background: var(--red); }
+    .bar-fill.green { background: var(--green); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 12.5px; background: #fafbfc; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: #f5f9ff; }
+
+    /* Editor layout */
+    .editor-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 440px;
+      gap: 20px;
+      align-items: start;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .form-group label { font-size: 13px; font-weight: 700; color: #333d4b; }
+    .color-swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+    .swatch {
+      width: 34px; height: 34px; border-radius: 50%; border: 2px solid transparent; cursor: pointer;
+    }
+    .swatch.active { border-color: var(--ink); transform: scale(1.08); }
+
+    .phone-frame {
+      width: 100%;
+      max-width: 430px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 26px;
+      border: 8px solid #191f28;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.12);
+    }
+    .phone-inner { padding: 18px; min-height: 520px; position: relative; padding-bottom: 84px; }
+    .pv-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 12px; border-bottom: 1px solid var(--line); font-weight: 700; font-size: 18px;
+    }
+    .pv-eyebrow {
+      display: inline-block; margin-top: 18px; padding: 5px 11px; border-radius: 999px;
+      background: var(--red); color: #fff; font-size: 12.5px; font-weight: 700;
+    }
+    .pv-h1 { font-size: 32px; font-weight: 700; line-height: 1.2; margin-top: 12px; letter-spacing: -0.05em; }
+    .pv-desc { margin-top: 10px; color: var(--muted); font-size: 15px; line-height: 1.6; }
+    .pv-card {
+      margin-top: 18px; background: #191f28; color: #fff; border-radius: 16px; padding: 18px;
+    }
+    .pv-btn {
+      display: block; width: 100%; text-align: center; padding: 13px; border-radius: 12px;
+      color: #fff; font-weight: 700; font-size: 15.5px; margin-top: 14px; text-decoration: none;
+    }
+    .pv-floating {
+      position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px;
+      background: rgba(255,255,255,0.95); border-top: 1px solid var(--line);
+    }
+
+    /* Drawer */
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.35); display: none; z-index: 60;
+      justify-content: flex-end;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      width: 100%; max-width: 440px; background: #fff; height: 100%; padding: 24px;
+      overflow-y: auto; box-shadow: -8px 0 30px rgba(0,0,0,0.12);
+    }
+    .timeline-item {
+      border-left: 2px solid var(--blue);
+      padding: 0 0 14px 14px;
+      margin-left: 6px;
+      position: relative;
+    }
+    .timeline-item::before {
+      content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--blue);
+      position: absolute; left: -6px; top: 3px;
+    }
+
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: #191f28; color: #fff; padding: 11px 18px; border-radius: 12px;
+      font-size: 13.5px; font-weight: 600; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease; z-index: 99;
+    }
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 960px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .advice-grid, .grid-2, .editor-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-dot" id="statusDot"></span>
+        <span>lgyotto 방문자 행동 분석 어드민</span>
+        <span class="badge ok" id="connBadge">실서버 연결됨</span>
+      </div>
+      <div class="controls">
+        <select id="dataSource">
+          <option value="live" selected>실서버 (구글 시트 실시간)</option>
+          <option value="local">로컬 테스트 (localStorage)</option>
+          <option value="sample">샘플 데이터 (미리보기)</option>
+        </select>
+        <select id="deviceFilter">
+          <option value="all">전체 기기</option>
+          <option value="모바일">모바일</option>
+          <option value="PC">PC</option>
+        </select>
+        <button class="primary" id="refreshBtn">새로고침</button>
+        <button id="csvBtn">CSV 내보내기</button>
+        <button id="backupBtn">JSON 백업</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="analytics">1. 방문자 행동 분석 & 수정 조언</button>
+    <button class="tab-btn" data-tab="editor">2. 랜딩페이지 간편 수정기</button>
+  </div>
+
+  <main class="container">
+    <!-- TAB 1: ANALYTICS -->
+    <section id="tab-analytics" class="tab-panel active">
+      <div class="kpi-grid">
+        <div class="card">
+          <div class="kpi-label">총 방문 세션</div>
+          <div class="kpi-value mono" id="kpiSessions">0</div>
+          <div class="kpi-sub" id="kpiSessionsSub">고유 방문 기준</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">평균 체류 시간</div>
+          <div class="kpi-value mono" id="kpiDuration">0초</div>
+          <div class="kpi-sub" id="kpiScrollSub">평균 스크롤 도달률 0%</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">상담/버튼 클릭률</div>
+          <div class="kpi-value mono" id="kpiCtr">0%</div>
+          <div class="kpi-sub" id="kpiClickSub">총 클릭 0회</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">단순 이탈률 (미클릭)</div>
+          <div class="kpi-value mono" id="kpiBounce">0%</div>
+          <div class="kpi-sub" id="kpiTopExit">최다 이탈: -</div>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2>자동 진단 & 상황별 수정 조언</h2>
+        <span class="badge" id="lastUpdated">업데이트 대기중</span>
+      </div>
+      <div class="advice-grid" id="adviceGrid"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-head">
+            <h2>어느 곳에서 머무는지 (구간별 체류·도달)</h2>
+          </div>
+          <div class="bar-list" id="sectionBars"></div>
+        </div>
+        <div class="card">
+          <div class="section-head">
+            <h2>어디서 나가는지 (이탈 구간 분포)</h2>
+          </div>
+          <div class="bar-list" id="exitBars"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-head">
+            <h2>어딜 누르는지 (클릭 랭킹 TOP 8)</h2>
+          </div>
+          <div class="bar-list" id="clickBars"></div>
+        </div>
+        <div class="card">
+          <div class="section-head">
+            <h2>연동 상태 & 구글 시트 정보</h2>
+          </div>
+          <p style="font-size:13.5px; color:#4e5968; margin-bottom:10px;">
+            현재 아래 구글 Apps Script 웹 앱과 실시간 연동되어 있습니다. 회원이 페이지에 접속·스크롤·클릭·이탈할 때마다 자동 기록됩니다.
+          </p>
+          <input type="url" id="endpointInput" value="https://script.google.com/macros/s/AKfycbz9q40St_1PxL-GVJ_s2DAcpsNZ99QJ8DXKFC1FkVMuNDLjLmJssF6HYehlk6R5o2iD/exec" style="width:100%; margin-bottom:10px;" />
+          <div style="display:flex; gap:8px;">
+            <button class="primary" id="saveEndpointBtn">연동 주소 적용</button>
+            <button id="openLiveBtn">내 랜딩페이지 열기</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <h2>개별 방문자 행동 타임라인 (행 클릭 시 상세 여정 확인)</h2>
+          <input type="text" id="searchInput" placeholder="세션ID / 구간 / 클릭 버튼 검색..." style="width:240px;" />
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>접속 시각</th>
+                <th>세션 ID</th>
+                <th>기기</th>
+                <th>총 체류</th>
+                <th>최대 스크롤</th>
+                <th>클릭 수</th>
+                <th>마지막 이탈 구간</th>
+                <th>상태</th>
+              </tr>
+            </thead>
+            <tbody id="sessionTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: QUICK EDITOR -->
+    <section id="tab-editor" class="tab-panel">
+      <div class="editor-grid">
+        <div class="card">
+          <div class="section-head">
+            <h2>랜딩페이지 문구·색상 간편 수정</h2>
+            <span class="badge">실시간 미리보기</span>
+          </div>
+          <div class="form-group">
+            <label>상단 빨간 배지 문구</label>
+            <input type="text" id="edEyebrow" value="선착순 마감!" />
+          </div>
+          <div class="form-group">
+            <label>메인 제목 1줄</label>
+            <input type="text" id="edTitle1" value="문의만 해도" />
+          </div>
+          <div class="form-group">
+            <label>메인 제목 2줄 (강조 문구)</label>
+            <input type="text" id="edTitle2" value="10만원 지급" />
+          </div>
+          <div class="form-group">
+            <label>서브 설명 문구</label>
+            <textarea id="edDesc" rows="2">첫 문의 상담 10만원 지급
+고확율 로또 평생무료</textarea>
+          </div>
+          <div class="form-group">
+            <label>하단 고정 CTA 버튼 문구</label>
+            <input type="text" id="edCta" value="10만원 받고 1등번호 받기" />
+          </div>
+          <div class="form-group">
+            <label>상담 연결 링크</label>
+            <input type="url" id="edLink" value="https://vvd.im/안녕하세요" />
+          </div>
+          <div class="form-group">
+            <label>포인트 색상 선택</label>
+            <div class="color-swatches" id="colorSwatches">
+              <div class="swatch active" data-color="#3182f6" style="background:#3182f6;" title="토스 블루"></div>
+              <div class="swatch" data-color="#e03131" style="background:#e03131;" title="강렬한 레드"></div>
+              <div class="swatch" data-color="#0ca678" style="background:#0ca678;" title="신뢰의 그린"></div>
+              <div class="swatch" data-color="#f59f00" style="background:#f59f00;" title="골드"></div>
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;">
+            <button class="primary" id="copyPatchBtn">수정 반영 스크립트 복사 (index.html 하단에 붙여넣기)</button>
+          </div>
+          <p style="font-size:12.5px; color:var(--muted); margin-top:10px;">
+            * 위 버튼으로 복사한 코드를 깃허브 index.html의 &lt;/body&gt; 바로 위에 붙여넣으면 기존 이미지와 디자인을 건드리지 않고 문구·색상·링크가 즉시 변경됩니다.
+          </p>
+        </div>
+
+        <div>
+          <div class="phone-frame">
+            <div class="phone-inner">
+              <div class="pv-header">
+                <span>1등 최다 명당</span>
+                <span class="mono" style="font-size:11px; color:var(--muted);">PREVIEW</span>
+              </div>
+              <div class="pv-eyebrow" id="pvEyebrow">선착순 마감!</div>
+              <div class="pv-h1" id="pvTitle">문의만 해도<br><span style="background:rgba(49,130,246,0.18); padding:0 4px;">10만원 지급</span></div>
+              <div class="pv-desc" id="pvDesc">첫 문의 상담 10만원 지급<br>고확율 로또 평생무료</div>
+              <div class="pv-card">
+                <div class="mono" style="font-size:12px; color:#adb5bd;">ANALYSIS NUMBER</div>
+                <div class="mono" style="font-size:26px; margin:14px 0; letter-spacing:2px;">07 14 21 28 35 42</div>
+                <a href="#" class="pv-btn" id="pvBtn1" style="background:#3182f6;" onclick="return false;">무료 분석번호 바로받기</a>
+              </div>
+              <div class="pv-floating">
+                <a href="#" class="pv-btn" id="pvBtn2" style="background:#3182f6; margin-top:0;" onclick="return false;">10만원 받고 1등번호 받기</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SESSION DETAIL DRAWER -->
+  <div class="drawer-backdrop" id="drawerBackdrop">
+    <div class="drawer">
+      <div class="section-head">
+        <h2 id="drawerTitle">방문자 상세 여정</h2>
+        <button id="closeDrawerBtn">닫기</button>
+      </div>
+      <div id="drawerMeta" style="font-size:13px; color:var(--muted); margin-bottom:16px;"></div>
+      <div id="drawerTimeline"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let ENDPOINT = "https://script.google.com/macros/s/AKfycbz9q40St_1PxL-GVJ_s2DAcpsNZ99QJ8DXKFC1FkVMuNDLjLmJssF6HYehlk6R5o2iD/exec";
+    let rawLogs = [];
+    let selectedAccent = "#3182f6";
+
+    const SECTIONS = [
+      "상단 헤더",
+      "히어로(10만원 지급)",
+      "분석번호 카드",
+      "당첨 인증 슬라이더",
+      "이용 안내(STEP)",
+      "스토리 섹션",
+      "당첨 아카이브"
+    ];
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    function generateSampleLogs() {
+      const now = Date.now();
+      const samples = [];
+      const targets = [
+        "10만원 받고 1등번호 받기",
+        "무료 분석번호 바로받기",
+        "담당자 이건우 상담 바로가기",
+        "당첨 인증 이미지",
+        "이용 안내 STEP 1"
+      ];
+      for (let i = 0; i < 24; i++) {
+        const sid = "SAMPLE-" + (1000 + i);
+        const device = i % 4 === 0 ? "PC" : "모바일";
+        const baseTime = now - (24 - i) * 1800000;
+        const maxIdx = Math.min(SECTIONS.length - 1, Math.floor(Math.random() * SECTIONS.length));
+        const maxScroll = Math.round(((maxIdx + 1) / SECTIONS.length) * 100);
+        let elapsed = 0;
+        samples.push({
+          timestamp: new Date(baseTime).toISOString(),
+          sessionId: sid, device, eventType: "page_view",
+          section: SECTIONS[1], target: "페이지 접속", durationSec: 0, scrollPct: 15
+        });
+        for (let s = 1; s <= maxIdx; s++) {
+          const stay = 4 + Math.floor(Math.random() * 14);
+          elapsed += stay;
+          samples.push({
+            timestamp: new Date(baseTime + elapsed * 1000).toISOString(),
+            sessionId: sid, device, eventType: "section_stay",
+            section: SECTIONS[s], target: SECTIONS[s] + " 체류", durationSec: stay, scrollPct: maxScroll
+          });
+        }
+        if (i % 3 !== 0) {
+          elapsed += 3;
+          samples.push({
+            timestamp: new Date(baseTime + elapsed * 1000).toISOString(),
+            sessionId: sid, device, eventType: "click",
+            section: SECTIONS[maxIdx], target: targets[i % targets.length], durationSec: elapsed, scrollPct: maxScroll
+          });
+        }
+        samples.push({
+          timestamp: new Date(baseTime + (elapsed + 2) * 1000).toISOString(),
+          sessionId: sid, device, eventType: "exit",
+          section: SECTIONS[maxIdx], target: "페이지 이탈", durationSec: elapsed + 2, scrollPct: maxScroll
+        });
+      }
+      return samples;
+    }
+
+    async function loadLogs() {
+      const src = document.getElementById("dataSource").value;
+      const badge = document.getElementById("connBadge");
+      if (src === "sample") {
+        rawLogs = generateSampleLogs();
+        badge.className = "badge warn";
+        badge.textContent = "샘플 모드";
+        renderAll();
+        return;
+      }
+      if (src === "local") {
+        try {
+          rawLogs = JSON.parse(localStorage.getItem("lgyotto_analytics_logs") || "[]");
+        } catch (e) { rawLogs = []; }
+        badge.className = "badge";
+        badge.textContent = "로컬 저장소 (" + rawLogs.length + "건)";
+        renderAll();
+        return;
+      }
+      // Live Google Sheet
+      badge.className = "badge";
+      badge.textContent = "불러오는 중...";
+      try {
+        const res = await fetch(ENDPOINT, { method: "GET" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        rawLogs = Array.isArray(data) ? data : [];
+        badge.className = "badge ok";
+        badge.textContent = "실서버 연결됨 (" + rawLogs.length + "건)";
+        document.getElementById("lastUpdated").textContent = "최근 갱신: " + new Date().toLocaleTimeString("ko-KR");
+      } catch (err) {
+        badge.className = "badge err";
+        badge.textContent = "연결 오류";
+        showToast("구글 시트 데이터를 불러오지 못했습니다. 배포 권한(모든 사용자)을 확인해 주세요.");
+      }
+      renderAll();
+    }
+
+    function groupSessions(logs) {
+      const deviceFilter = document.getElementById("deviceFilter").value;
+      const map = {};
+      logs.forEach((log) => {
+        if (!log || !log.sessionId) return;
+        if (deviceFilter !== "all" && log.device !== deviceFilter) return;
+        if (!map[log.sessionId]) {
+          map[log.sessionId] = {
+            sessionId: log.sessionId,
+            device: log.device || "모바일",
+            startTime: log.timestamp,
+            durationSec: 0,
+            maxScroll: 0,
+            clicks: [],
+            exitSection: log.section || "히어로(10만원 지급)",
+            events: []
+          };
+        }
+        const s = map[log.sessionId];
+        s.events.push(log);
+        const dur = Number(log.durationSec) || 0;
+        if (dur > s.durationSec) s.durationSec = dur;
+        const scr = Number(log.scrollPct) || 0;
+        if (scr > s.maxScroll) s.maxScroll = scr;
+        if (log.eventType === "click") s.clicks.push(log);
+        if (log.eventType === "exit" && log.section) s.exitSection = log.section;
+        else if (log.section) s.exitSection = log.section;
+      });
+      return Object.values(map).sort((a, b) => new Date(b.startTime) - new Date(a.startTime));
+    }
+
+    function renderAll() {
+      const sessions = groupSessions(rawLogs);
+      const total = sessions.length;
+
+      const avgDur = total ? Math.round(sessions.reduce((a, b) => a + b.durationSec, 0) / total) : 0;
+      const avgScroll = total ? Math.round(sessions.reduce((a, b) => a + b.maxScroll, 0) / total) : 0;
+      const clickedSessions = sessions.filter((s) => s.clicks.length > 0).length;
+      const totalClicks = sessions.reduce((a, b) => a + b.clicks.length, 0);
+      const ctr = total ? Math.round((clickedSessions / total) * 100) : 0;
+      const bounce = total ? 100 - ctr : 0;
+
+      // Exit distribution
+      const exitCounts = {};
+      sessions.forEach((s) => {
+        exitCounts[s.exitSection] = (exitCounts[s.exitSection] || 0) + 1;
+      });
+      const sortedExits = Object.entries(exitCounts).sort((a, b) => b[1] - a[1]);
+      const topExit = sortedExits.length ? sortedExits[0][0] : "-";
+
+      document.getElementById("kpiSessions").textContent = total.toLocaleString() + "명";
+      document.getElementById("kpiDuration").textContent = avgDur + "초";
+      document.getElementById("kpiScrollSub").textContent = "평균 스크롤 도달률 " + avgScroll + "%";
+      document.getElementById("kpiCtr").textContent = ctr + "%";
+      document.getElementById("kpiClickSub").textContent = "총 클릭 " + totalClicks + "회";
+      document.getElementById("kpiBounce").textContent = bounce + "%";
+      document.getElementById("kpiTopExit").textContent = "최다 이탈: " + topExit;
+
+      // Section dwell time
+      const secStats = {};
+      SECTIONS.forEach((name) => secStats[name] = { staySum: 0, count: 0 });
+      rawLogs.forEach((l) => {
+        if (!l.section) return;
+        if (!secStats[l.section]) secStats[l.section] = { staySum: 0, count: 0 };
+        if (l.eventType === "section_stay") {
+          secStats[l.section].staySum += Number(l.durationSec) || 0;
+          secStats[l.section].count += 1;
+        } else if (l.eventType === "page_view" || l.eventType === "exit") {
+          secStats[l.section].count += 1;
+        }
+      });
+      const secList = Object.entries(secStats).map(([name, st]) => ({
+        name,
+        avgSec: st.count ? Math.round(st.staySum / st.count) : 0,
+        hits: st.count
+      }));
+      const maxStay = Math.max(1, ...secList.map((x) => x.avgSec || x.hits));
+
+      document.getElementById("sectionBars").innerHTML = secList.length ? secList.map((item) => {
+        const pct = Math.min(100, Math.round(((item.avgSec || item.hits) / maxStay) * 100));
+        return `
+          <div class="bar-row">
+            <div class="bar-meta">
+              <span>${item.name}</span>
+              <span class="mono">평균 ${item.avgSec}초 (${item.hits}회 감지)</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+          </div>`;
+      }).join("") : '<p style="color:var(--muted); font-size:13.5px;">아직 수집된 구간 데이터가 없습니다.</p>';
+
+      // Exit bars
+      document.getElementById("exitBars").innerHTML = sortedExits.length ? sortedExits.map(([sec, cnt]) => {
+        const pct = total ? Math.round((cnt / total) * 100) : 0;
+        return `
+          <div class="bar-row">
+            <div class="bar-meta">
+              <span>${sec}</span>
+              <span class="mono">${cnt}명 (${pct}%)</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill red" style="width:${pct}%"></div></div>
+          </div>`;
+      }).join("") : '<p style="color:var(--muted); font-size:13.5px;">아직 이탈 데이터가 없습니다.</p>';
+
+      // Click ranking
+      const clickCounts = {};
+      sessions.forEach((s) => s.clicks.forEach((c) => {
+        const key = c.target || "알 수 없는 버튼";
+        clickCounts[key] = (clickCounts[key] || 0) + 1;
+      }));
+      const sortedClicks = Object.entries(clickCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      const maxClick = sortedClicks.length ? sortedClicks[0][1] : 1;
+      document.getElementById("clickBars").innerHTML = sortedClicks.length ? sortedClicks.map(([label, cnt]) => {
+        const pct = Math.round((cnt / maxClick) * 100);
+        return `
+          <div class="bar-row">
+            <div class="bar-meta">
+              <span>${label}</span>
+              <span class="mono">${cnt}회</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill green" style="width:${pct}%"></div></div>
+          </div>`;
+      }).join("") : '<p style="color:var(--muted); font-size:13.5px;">아직 클릭 기록이 없습니다.</p>';
+
+      // Auto Advice
+      renderAdvice(total, ctr, avgDur, avgScroll, topExit);
+
+      // Session Table
+      renderTable(sessions);
+    }
+
+    function renderAdvice(total, ctr, avgDur, avgScroll, topExit) {
+      const advices = [];
+      if (total === 0) {
+        advices.push({
+          tag: "연동 완료 · 대기중",
+          title: "내 폰으로 랜딩페이지에 1번 접속해 보세요",
+          body: "깃허브에 index.html을 올린 뒤 본인 폰으로 접속해서 스크롤·클릭 후 창을 닫으면 3~5초 뒤 여기로 실제 데이터가 들어옵니다.",
+          actionText: "샘플 데이터로 미리보기",
+          onApply: () => {
+            document.getElementById("dataSource").value = "sample";
+            loadLogs();
+          }
+        });
+      } else {
+        advices.push({
+          tag: "이탈 개선",
+          title: `최다 이탈 구간 '${topExit}' 집중 보완`,
+          body: `방문자가 '${topExit}' 구간에서 가장 많이 나가고 있습니다. 상단 배지를 더 긴급하게 바꾸고 하단 고정 CTA 버튼 문구를 직관적으로 강조해 보세요.`,
+          actionText: "추천 문구·색상 바로 적용",
+          onApply: () => applyRecommendation("오늘 마감 · 선착순!", "선착순 10만원 지원금 받기", "#e03131")
+        });
+        advices.push({
+          tag: ctr < 35 ? "클릭률 긴급 개선" : "전환율 강화",
+          title: ctr < 35 ? `현재 클릭률 ${ctr}% → 버튼 주목도 높이기` : `현재 클릭률 ${ctr}% → 신뢰 문구 추가`,
+          body: ctr < 35
+            ? "버튼을 누르지 않고 나가는 비율이 높습니다. 포인트 색상을 강렬한 레드(#e03131)로 바꾸고 혜택 숫자를 제목에 크게 노출해 보세요."
+            : "클릭 반응이 좋습니다! 현재 흐름을 유지하면서 '평생 무료' 혜택을 서브 문구 첫 줄로 올려 신뢰도를 높여보세요.",
+          actionText: "편집기에 적용하기",
+          onApply: () => applyRecommendation("첫 문의 즉시 지급", "10만원 받고 무료번호 받기", ctr < 35 ? "#e03131" : "#3182f6")
+        });
+        advices.push({
+          tag: "체류 분석",
+          title: `평균 체류 ${avgDur}초 · 스크롤 ${avgScroll}%`,
+          body: avgScroll < 50
+            ? "방문자 절반 이상이 페이지 중간까지 내려가지 않고 있습니다. 핵심 혜택(10만원 지급)과 버튼이 첫 화면에 바로 보이도록 간결하게 유지하세요."
+            : "방문자가 아래까지 꼼꼼히 읽고 있습니다. 하단 고정 CTA 버튼이 항상 눈에 띄도록 신뢰감 있는 토스 블루(#3182f6)를 유지해 보세요.",
+          actionText: "블루 테마로 적용",
+          onApply: () => applyRecommendation("선착순 마감 임박!", "무료 분석번호 바로 받기", "#3182f6")
+        });
+      }
+
+      const grid = document.getElementById("adviceGrid");
+      grid.innerHTML = "";
+      advices.forEach((adv) => {
+        const div = document.createElement("div");
+        div.className = "advice-card";
+        div.innerHTML = `
+          <div>
+            <span class="badge">${adv.tag}</span>
+            <h3>${adv.title}</h3>
+            <p style="margin-top:6px;">${adv.body}</p>
+          </div>
+          <button class="primary" style="width:100%;">${adv.actionText}</button>
+        `;
+        div.querySelector("button").addEventListener("click", adv.onApply);
+        grid.appendChild(div);
+      });
+    }
+
+    function applyRecommendation(eyebrow, cta, color) {
+      document.getElementById("edEyebrow").value = eyebrow;
+      document.getElementById("edCta").value = cta;
+      selectedAccent = color;
+      document.querySelectorAll(".swatch").forEach((s) => {
+        s.classList.toggle("active", s.dataset.color === color);
+      });
+      updatePreview();
+      switchTab("editor");
+      showToast("추천 설정을 간편 수정기에 적용했습니다!");
+    }
+
+    function renderTable(sessions) {
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const filtered = sessions.filter((s) => {
+        if (!q) return true;
+        return (
+          s.sessionId.toLowerCase().includes(q) ||
+          s.exitSection.toLowerCase().includes(q) ||
+          s.clicks.some((c) => (c.target || "").toLowerCase().includes(q))
+        );
+      });
+      const tbody = document.getElementById("sessionTableBody");
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--muted); padding:28px;">표시할 방문 기록이 없습니다.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtered.slice(0, 100).map((s) => {
+        const dt = s.startTime ? new Date(s.startTime).toLocaleString("ko-KR") : "-";
+        const converted = s.clicks.length > 0;
+        return `
+          <tr data-sid="${s.sessionId}">
+            <td class="mono" style="font-size:12px;">${dt}</td>
+            <td class="mono">${s.sessionId}</td>
+            <td>${s.device}</td>
+            <td class="mono">${s.durationSec}초</td>
+            <td class="mono">${s.maxScroll}%</td>
+            <td class="mono">${s.clicks.length}회</td>
+            <td>${s.exitSection}</td>
+            <td><span class="badge ${converted ? "ok" : "err"}">${converted ? "클릭 전환" : "미클릭 이탈"}</span></td>
+          </tr>`;
+      }).join("");
+
+      tbody.querySelectorAll("tr[data-sid]").forEach((tr) => {
+        tr.addEventListener("click", () => {
+          const s = sessions.find((x) => x.sessionId === tr.dataset.sid);
+          if (s) openDrawer(s);
+        });
+      });
+    }
+
+    function openDrawer(session) {
+      document.getElementById("drawerTitle").textContent = "세션 " + session.sessionId;
+      document.getElementById("drawerMeta").textContent =
+        `${session.device} · 총 체류 ${session.durationSec}초 · 최대 스크롤 ${session.maxScroll}% · 클릭 ${session.clicks.length}회`;
+      const tl = document.getElementById("drawerTimeline");
+      tl.innerHTML = session.events.map((ev) => {
+        const t = ev.timestamp ? new Date(ev.timestamp).toLocaleTimeString("ko-KR") : "";
+        const typeKo = { page_view: "접속", section_stay: "구간 체류", click: "버튼 클릭", exit: "이탈" }[ev.eventType] || ev.eventType;
+        return `
+          <div class="timeline-item">
+            <div style="font-size:12px; color:var(--muted);" class="mono">${t} · ${typeKo}</div>
+            <div style="font-size:14px; font-weight:700; margin-top:2px;">${ev.section || "-"}</div>
+            <div style="font-size:13px; color:#4e5968;">${ev.target || ""} (${ev.durationSec || 0}초 / 스크롤 ${ev.scrollPct || 0}%)</div>
+          </div>`;
+      }).join("");
+      document.getElementById("drawerBackdrop").classList.add("open");
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === "tab-" + name));
+    }
+
+    function updatePreview() {
+      const eb = document.getElementById("edEyebrow").value;
+      const t1 = document.getElementById("edTitle1").value;
+      const t2 = document.getElementById("edTitle2").value;
+      const desc = document.getElementById("edDesc").value.replace(/\n/g, "<br>");
+      const cta = document.getElementById("edCta").value;
+
+      document.getElementById("pvEyebrow").textContent = eb;
+      document.getElementById("pvTitle").innerHTML = `${t1}<br><span style="background:${selectedAccent}26; padding:0 4px;">${t2}</span>`;
+      document.getElementById("pvDesc").innerHTML = desc;
+      document.getElementById("pvBtn1").style.background = selectedAccent;
+      document.getElementById("pvBtn2").style.background = selectedAccent;
+      document.getElementById("pvBtn2").textContent = cta;
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+    document.getElementById("dataSource").addEventListener("change", loadLogs);
+    document.getElementById("deviceFilter").addEventListener("change", renderAll);
+    document.getElementById("searchInput").addEventListener("input", () => renderTable(groupSessions(rawLogs)));
+    document.getElementById("refreshBtn").addEventListener("click", () => { loadLogs(); showToast("데이터를 새로고침했습니다."); });
+    document.getElementById("closeDrawerBtn").addEventListener("click", () => document.getElementById("drawerBackdrop").classList.remove("open"));
+    document.getElementById("drawerBackdrop").addEventListener("click", (e) => {
+      if (e.target.id === "drawerBackdrop") e.target.classList.remove("open");
+    });
+
+    document.getElementById("saveEndpointBtn").addEventListener("click", () => {
+      ENDPOINT = document.getElementById("endpointInput").value.trim();
+      loadLogs();
+      showToast("연동 주소를 적용했습니다.");
+    });
+    document.getElementById("openLiveBtn").addEventListener("click", () => {
+      window.open("./index.html", "_blank");
+    });
+
+    ["edEyebrow", "edTitle1", "edTitle2", "edDesc", "edCta", "edLink"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", updatePreview);
+    });
+    document.querySelectorAll(".swatch").forEach((sw) => {
+      sw.addEventListener("click", () => {
+        selectedAccent = sw.dataset.color;
+        document.querySelectorAll(".swatch").forEach((x) => x.classList.remove("active"));
+        sw.classList.add("active");
+        updatePreview();
+      });
+    });
+
+    document.getElementById("copyPatchBtn").addEventListener("click", () => {
+      const cfg = {
+        eyebrow: document.getElementById("edEyebrow").value,
+        title1: document.getElementById("edTitle1").value,
+        title2: document.getElementById("edTitle2").value,
+        desc: document.getElementById("edDesc").value,
+        cta: document.getElementById("edCta").value,
+        link: document.getElementById("edLink").value,
+        accent: selectedAccent
+      };
+      const snippet = `<script>
+(function(){
+  var C=${JSON.stringify(cfg)};
+  document.documentElement.style.setProperty("--accent", C.accent);
+  var eb=document.querySelector(".eyebrow"); if(eb) eb.textContent=C.eyebrow;
+  var h1=document.querySelector(".hero h1"); if(h1) h1.innerHTML=C.title1+"<br /><span>"+C.title2+"</span>";
+  var d=document.querySelector(".hero-description"); if(d) d.innerHTML=C.desc.replace(/\n/g,"<br />");
+  var f=document.querySelector(".floating-cta-button"); if(f) f.textContent=C.cta;
+  document.querySelectorAll("a[data-analysis-link]").forEach(function(a){ a.href=C.link; });
+})();
+<\/script>`;
+      navigator.clipboard.writeText(snippet).then(() => showToast("수정 반영 스크립트가 복사되었습니다!"));
+    });
+
+    document.getElementById("csvBtn").addEventListener("click", () => {
+      if (!rawLogs.length) return showToast("내보낼 데이터가 없습니다.");
+      const headers = ["timestamp","sessionId","device","eventType","section","target","durationSec","scrollPct"];
+      const csv = [headers.join(",")].concat(
+        rawLogs.map((r) => headers.map((h) => '"' + String(r[h] ?? "").replace(/"/g, '""') + '"').join(","))
+      ).join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "lgyotto_analytics.csv";
+      a.click();
+    });
+
+    document.getElementById("backupBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(rawLogs, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "lgyotto_backup.json";
+      a.click();
+    });
+
+    // 초기 실행 + 15초마다 자동 갱신
+    updatePreview();
+    loadLogs();
+    setInterval(() => {
+      if (document.getElementById("dataSource").value === "live") loadLogs();
+    }, 15000);
+  </script>
+</body>
+</html>
