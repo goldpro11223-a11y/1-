@@ -577,12 +577,12 @@
 
       /* 모바일(iOS Safari / 안드로이드 / 카톡 인앱) 60fps 보장 극적인 좌→우 슬라이드 */
       .winner-card.anim-in-ltr {
-        -webkit-animation: slideInFromLeft 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        -webkit-animation: slideInFromLeft 278ms cubic-bezier(0.22, 1, 0.36, 1) both;
         animation: slideInFromLeft 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
       }
 
       .winner-card.anim-out-ltr {
-        -webkit-animation: slideOutToRight 600ms cubic-bezier(0.4, 0, 0.2, 1) both;
+        -webkit-animation: slideOutToRight 333ms cubic-bezier(0.4, 0, 0.2, 1) both;
         animation: slideOutToRight 600ms cubic-bezier(0.4, 0, 0.2, 1) both;
       }
 
@@ -2124,7 +2124,7 @@
       (function () {
         // ▼ 아래 주소만 원하는 상담 링크로 바꾸면 페이지 내 모든 버튼·항목이 한 번에 연결됩니다.
         const ANALYSIS_LINK = "https://vvd.im/안녕하세요";
-        const AUTO_INTERVAL_MS = 4200;
+        const AUTO_INTERVAL_MS = 2222;
 
         const analysisLinks = Array.from(document.querySelectorAll("[data-analysis-link]"));
         const upcomingRoundEl = document.getElementById("upcoming-round");
